@@ -26,9 +26,22 @@ Add a dependency to a single workspace with `bun add <pkg>` inside `client/` or 
 
 Lint the client: `cd client && bun run lint`.
 
+Database (run inside `server/`):
+
+- `bun run db:migrate` — create/apply a migration after editing `prisma/schema.prisma`
+- `bun run db:generate` — regenerate the Prisma client (also runs on `bun install`)
+- `bun run db:studio` — browse data in Prisma Studio
+
+## Database
+
+- PostgreSQL 19 (local install at `/Library/PostgreSQL/19`, port 5432), database `claude-helpdesk`.
+- Prisma 7 with the `prisma-client` generator → `server/src/generated/prisma` (gitignored; never edit). Connection config lives in `server/prisma.config.ts`; `DATABASE_URL` comes from `server/.env`.
+- Import the shared client from `server/src/lib/prisma.ts` (uses the `@prisma/adapter-pg` driver adapter); don't create new `PrismaClient` instances.
+- Keep `prisma` and `@prisma/client` on the same version. npm's `latest` tag for `prisma` currently points to an 8.0 RC, so pin explicitly (`bun add -d prisma@<client version>`).
+
 ## Conventions
 
 - TypeScript everywhere; keep `bun run typecheck` clean.
 - Use Bun as the package manager and runtime (not npm/yarn/node).
 - Secrets (DB URL, Anthropic API key, email provider keys) go in `.env`, which is gitignored. Never commit them.
-- Planned stack not yet installed: PostgreSQL + Prisma, database-backed sessions for auth, Tailwind CSS, React Router, Anthropic SDK, SendGrid or Mailgun, Docker.
+- Planned stack not yet installed: database-backed sessions for auth, Tailwind CSS, React Router, Anthropic SDK, SendGrid or Mailgun, Docker.
