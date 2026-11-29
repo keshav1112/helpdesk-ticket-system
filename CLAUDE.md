@@ -44,4 +44,5 @@ Database (run inside `server/`):
 - TypeScript everywhere; keep `bun run typecheck` clean.
 - Use Bun as the package manager and runtime (not npm/yarn/node).
 - Secrets (DB URL, Anthropic API key, email provider keys) go in `.env`, which is gitignored. Never commit them.
-- Planned stack not yet installed: database-backed sessions for auth, Tailwind CSS, React Router, Anthropic SDK, SendGrid or Mailgun, Docker.
+- Auth: Better Auth (email/password, Prisma-backed sessions) is set up in `server/src/lib/auth.ts`, mounted at `/api/auth/*`; use `requireAuth` middleware for protected routes.
+- Planned stack not yet installed: Tailwind CSS, React Router, Anthropic SDK, SendGrid or Mailgun, Docker.

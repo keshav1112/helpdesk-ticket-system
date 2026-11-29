@@ -11,7 +11,7 @@
 
 - [ ] Create login page
 - [ ] Implement login API endpoint
-- [ ] Implement session-based authentication middleware
+- [x] Implement session-based authentication middleware (Better Auth, server only)
 - [ ] Implement logout API endpoint
 - [ ] Add route protection on the frontend (redirect to login if unauthenticated)
 
