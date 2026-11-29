@@ -8,6 +8,16 @@ export const CLIENT_ORIGIN =
 export const auth = betterAuth({
   basePath: "/api/auth",
   database: prismaAdapter(prisma, { provider: "postgresql" }),
-  emailAndPassword: { enabled: true },
+  emailAndPassword: { enabled: true, disableSignUp: true },
+  user: {
+    additionalFields: {
+      role: {
+        type: ["admin", "agent"],
+        required: false,
+        defaultValue: "agent",
+        input: false, // never settable from client input
+      },
+    },
+  },
   trustedOrigins: [CLIENT_ORIGIN],
 });
