@@ -9,11 +9,11 @@
 
 ## Phase 2: Authentication
 
-- [ ] Create login page
+- [x] Create login page
 - [ ] Implement login API endpoint
 - [x] Implement session-based authentication middleware (Better Auth, server only)
-- [ ] Implement logout API endpoint
-- [ ] Add route protection on the frontend (redirect to login if unauthenticated)
+- [x] Implement logout API endpoint
+- [x] Add route protection on the frontend (redirect to login if unauthenticated)
 
 ## Phase 3: User Management
 

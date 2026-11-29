@@ -45,4 +45,5 @@ Database (run inside `server/`):
 - Use Bun as the package manager and runtime (not npm/yarn/node).
 - Secrets (DB URL, Anthropic API key, email provider keys) go in `.env`, which is gitignored. Never commit them.
 - Auth: Better Auth (email/password, Prisma-backed sessions) is set up in `server/src/lib/auth.ts`, mounted at `/api/auth/*`; use `requireAuth` middleware for protected routes.
+- Client styling: Tailwind with semantic theme tokens defined in `client/src/index.css` (light/dark via `.dark` on `<html>`, managed by `client/src/lib/theme.tsx` / `theme-context.ts`). Use `bg-background`, `text-foreground`, `border-border`, etc.; never raw palette colors like `bg-neutral-900`, so both themes work automatically.
 - Planned stack not yet installed: Tailwind CSS, React Router, Anthropic SDK, SendGrid or Mailgun, Docker.
