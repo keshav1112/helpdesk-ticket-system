@@ -6,7 +6,7 @@ export default function HomePage() {
   return (
     <div>
       <h1 className="text-2xl font-semibold text-foreground">Home</h1>
-      <p className="mt-2 text-muted">Welcome back, {session?.user.name}.</p>
+      <p className="mt-2 text-muted-foreground">Welcome back, {session?.user.name}.</p>
     </div>
   );
 }

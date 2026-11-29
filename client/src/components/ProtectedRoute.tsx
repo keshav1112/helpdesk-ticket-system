@@ -7,7 +7,7 @@ export default function ProtectedRoute() {
 
   if (isPending) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-muted">
+      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
         Loading...
       </div>
     );

@@ -10,7 +10,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      className={`rounded-md border border-border p-2 text-muted hover:bg-hover hover:text-foreground ${className}`}
+      className={`rounded-md border border-border p-2 text-muted-foreground hover:bg-hover hover:text-foreground ${className}`}
     >
       <svg
         viewBox="0 0 24 24"

@@ -19,13 +19,13 @@ export default function Navbar() {
       <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
         <span className="text-lg font-semibold text-foreground">Helpdesk</span>
         <div className="flex items-center gap-4">
-          <span className="text-sm text-muted">{session?.user.name}</span>
+          <span className="text-sm text-muted-foreground">{session?.user.name}</span>
           <ThemeToggle />
           <button
             type="button"
             onClick={handleSignOut}
             disabled={pending}
-            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-muted hover:bg-hover hover:text-foreground disabled:opacity-50"
+            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-hover hover:text-foreground disabled:opacity-50"
           >
             Sign out
           </button>
