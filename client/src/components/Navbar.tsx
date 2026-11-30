@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import ThemeToggle from "./ThemeToggle";
 import { signOut, useSession } from "../lib/auth-client";
 
@@ -17,7 +17,19 @@ export default function Navbar() {
   return (
     <header className="border-b border-border bg-surface">
       <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <span className="text-lg font-semibold text-foreground">Helpdesk</span>
+        <div className="flex items-center gap-6">
+          <Link to="/" className="text-lg font-semibold text-foreground">
+            Helpdesk
+          </Link>
+          {session?.user.role === "admin" && (
+            <Link
+              to="/users"
+              className="text-sm font-medium text-muted-foreground hover:text-foreground"
+            >
+              Users
+            </Link>
+          )}
+        </div>
         <div className="flex items-center gap-4">
           <span className="text-sm text-muted-foreground">{session?.user.name}</span>
           <ThemeToggle />
