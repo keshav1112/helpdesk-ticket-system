@@ -22,13 +22,13 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: [TRUSTED_ORIGIN],
-  // Rate limiting is off outside production by default; enable it explicitly
-  // so login brute-force protection doesn't depend on NODE_ENV.
-  // In-memory storage (single instance). Behind a reverse proxy, also set
+  // Login brute-force protection. In-memory storage (single instance). Behind a reverse proxy, also set
   // `advanced.ipAddress.ipAddressHeaders` to the header your proxy sets,
   // otherwise all clients share the proxy's IP.
   rateLimit: {
-    enabled: true,
+    // Only enforced in production; dev and the Playwright suite (NODE_ENV=test)
+    // log in repeatedly.
+    enabled: process.env.NODE_ENV === "production",
     window: 60,
     max: 100,
     customRules: {
