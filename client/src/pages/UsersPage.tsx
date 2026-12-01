@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import axios from "axios";
+import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -18,22 +19,13 @@ type UserRow = {
 };
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<UserRow[] | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/users", { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json() as Promise<{ users: UserRow[] }>;
-      })
-      .then((data) => setUsers(data.users))
-      .catch((err) => {
-        if (err.name !== "AbortError") setError(true);
-      });
-    return () => controller.abort();
-  }, []);
+  const { data: users, isError: error } = useQuery({
+    queryKey: ["users"],
+    queryFn: async () => {
+      const { data } = await axios.get<{ users: UserRow[] }>("/api/users");
+      return data.users;
+    },
+  });
 
   return (
     <div>
@@ -42,7 +34,7 @@ export default function UsersPage() {
         <p role="alert" className="mt-4 text-destructive">
           Failed to load users.
         </p>
-      ) : users === null ? (
+      ) : users === undefined ? (
         <p className="mt-4 text-muted-foreground">Loading users...</p>
       ) : users.length === 0 ? (
         <p className="mt-4 text-muted-foreground">No users found.</p>
@@ -62,11 +54,15 @@ export default function UsersPage() {
                 <TableCell className="font-medium">{user.name}</TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>
-                  <Badge variant={user.role === "admin" ? "default" : "secondary"}>
+                  <Badge
+                    variant={user.role === "admin" ? "default" : "secondary"}
+                  >
                     {user.role}
                   </Badge>
                 </TableCell>
-                <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
+                <TableCell>
+                  {new Date(user.createdAt).toLocaleDateString()}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
