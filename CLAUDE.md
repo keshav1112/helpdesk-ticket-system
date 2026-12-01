@@ -27,7 +27,7 @@ Add a dependency to a single workspace with `bun add <pkg>` inside `client/` or 
 
 Lint the client: `cd client && bun run lint`.
 
-Client component tests (Vitest + React Testing Library + jsdom, `*.test.tsx` next to the component, setup in `client/src/test/setup.ts`): `cd client && bun run test`. Mock HTTP with `vi.spyOn(axios, "get")` and wrap in a `QueryClientProvider` with `retry: false`.
+Client component tests (Vitest + React Testing Library + jsdom, `*.test.tsx` next to the component, setup in `client/src/test/setup.ts`): `cd client && bun run test`. Mock HTTP with `vi.spyOn(axios, "get")` (or `"post"`, etc.). Render with `renderWithQueryClient` from `client/src/test/render.tsx` (fresh `QueryClientProvider`, `retry: false`) instead of building your own `QueryClient`; it returns the RTL result plus `queryClient`, e.g. for `vi.spyOn(queryClient, "invalidateQueries")`. Extend that helper if a test needs more, rather than duplicating it.
 
 ## E2E tests
 

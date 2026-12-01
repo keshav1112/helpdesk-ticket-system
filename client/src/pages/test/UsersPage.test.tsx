@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
@@ -82,5 +82,60 @@ describe("UsersPage", () => {
     );
     expect(screen.queryByText("Loading users...")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  describe("create user dialog", () => {
+    async function openDialog() {
+      vi.spyOn(axios, "get").mockResolvedValue({ data: { users } });
+      renderWithQueryClient(<UsersPage />);
+      await screen.findByText("Alice Admin");
+      fireEvent.click(screen.getByRole("button", { name: "New user" }));
+      return screen.findByRole("dialog", { name: "Create user" });
+    }
+
+    it("is hidden until the New user button is clicked", async () => {
+      vi.spyOn(axios, "get").mockResolvedValue({ data: { users } });
+      renderWithQueryClient(<UsersPage />);
+      await screen.findByText("Alice Admin");
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("shows the dialog with name, email and password fields when the button is clicked", async () => {
+      const dialog = await openDialog();
+
+      expect(within(dialog).getByLabelText("Name")).toBeInTheDocument();
+      expect(within(dialog).getByLabelText("Email")).toBeInTheDocument();
+      expect(within(dialog).getByLabelText("Password")).toBeInTheDocument();
+    });
+
+    it("hides the dialog when the Escape key is pressed", async () => {
+      await openDialog();
+
+      fireEvent.keyDown(document.activeElement ?? document.body, {
+        key: "Escape",
+      });
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    });
+
+    it("hides the dialog when clicking outside of it", async () => {
+      await openDialog();
+      const backdrop = document.querySelector(
+        '[data-slot="dialog-overlay"]',
+      ) as HTMLElement;
+
+      fireEvent.pointerDown(backdrop);
+      fireEvent.mouseDown(backdrop);
+      fireEvent.pointerUp(backdrop);
+      fireEvent.mouseUp(backdrop);
+      fireEvent.click(backdrop);
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    });
   });
 });
