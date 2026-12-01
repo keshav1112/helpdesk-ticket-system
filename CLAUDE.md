@@ -26,6 +26,8 @@ Add a dependency to a single workspace with `bun add <pkg>` inside `client/` or 
 
 Lint the client: `cd client && bun run lint`.
 
+Client component tests (Vitest + React Testing Library + jsdom, `*.test.tsx` next to the component, setup in `client/src/test/setup.ts`): `cd client && bun run test`. Mock HTTP with `vi.spyOn(axios, "get")` and wrap in a `QueryClientProvider` with `retry: false`.
+
 ## E2E tests
 
 Always delegate writing, updating, or fixing Playwright e2e tests (`e2e/tests/`) to the `e2e-test-writer` subagent (`.claude/agents/e2e-test-writer.md`) rather than writing them directly. It holds the harness rules, conventions and run commands (`bun run test:e2e`, `bun run test:db:reset`). When a new user-facing feature is finished, invoke it to cover that feature.
