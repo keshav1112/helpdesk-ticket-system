@@ -32,6 +32,10 @@ export const testEnv = {
   clientPort: Number(process.env.CLIENT_PORT ?? 5174),
   adminEmail: required("SEED_ADMIN_EMAIL"),
   adminPassword: required("SEED_ADMIN_PASSWORD"),
+  // Throwaway agent created by global setup in the disposable test DB only.
+  agentEmail: process.env.E2E_AGENT_EMAIL ?? "agent@e2e.test",
+  agentPassword: process.env.E2E_AGENT_PASSWORD ?? "e2e-agent-password-123",
+  trustedOrigin: required("TRUSTED_ORIGIN"),
 } as const;
 
 /** Env passed to every child process (server, prisma, seed). */

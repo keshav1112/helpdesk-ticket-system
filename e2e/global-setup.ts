@@ -35,4 +35,41 @@ export default async function globalSetup() {
 
   run("bunx", ["prisma", "migrate", "deploy"]);
   run("bun", ["prisma/seed.ts"]);
+  await createAgent();
+}
+
+/** Sign-up is disabled, so insert an agent user + credential account directly. */
+async function createAgent() {
+  const hashed = spawnSync(
+    "bun",
+    [
+      "-e",
+      'import { hashPassword } from "better-auth/crypto"; process.stdout.write(await hashPassword(process.env.AGENT_PW!));',
+    ],
+    {
+      cwd: serverDir,
+      env: { ...childEnv, AGENT_PW: testEnv.agentPassword },
+      encoding: "utf8",
+    },
+  );
+  if (hashed.status !== 0 || !hashed.stdout) {
+    throw new Error(`Hashing agent password failed: ${hashed.stderr}`);
+  }
+  const id = crypto.randomUUID();
+  const client = new pg.Client({ connectionString: testEnv.databaseUrl });
+  await client.connect();
+  try {
+    await client.query(
+      `INSERT INTO "user" (id, name, email, "emailVerified", role, "createdAt", "updatedAt")
+       VALUES ($1, 'Agent', $2, true, 'agent', now(), now())`,
+      [id, testEnv.agentEmail],
+    );
+    await client.query(
+      `INSERT INTO "account" (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+       VALUES ($1, $2, 'credential', $2, $3, now(), now())`,
+      [crypto.randomUUID(), id, hashed.stdout],
+    );
+  } finally {
+    await client.end();
+  }
 }

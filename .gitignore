@@ -35,3 +35,8 @@ server/src/generated
 test-results
 playwright-report
 blob-report
+
+# Playwright login state
+e2e/.auth
+e2e/test-results
+e2e/playwright-report
