@@ -11,6 +11,7 @@ Always use the Context7 MCP tools (`resolve-library-id` → `query-docs`) to fet
 Bun workspaces monorepo:
 
 - `client/` — React 19 + TypeScript, Shadcn/ui, Vite 8, linted with oxlint. Dev server proxies `/api` → `http://localhost:3000`.
+- `core/` — shared code used by both client and server (currently zod schemas + inferred types, all in `core/schemas/users.ts`). Consumed as TypeScript source via `"core": "workspace:*"` (no build step); import with `import { ... } from "core"`.
 - `server/` — Express 5 + TypeScript, run directly by Bun (`server/src/index.ts`). Listens on `PORT` (default 3000). All routes live under `/api`.
 
 ## Commands
@@ -51,12 +52,14 @@ Database (run inside `server/`):
 - Use Bun as the package manager and runtime (not npm/yarn/node).
 - Secrets (DB URL, Anthropic API key, email provider keys) go in `.env`, which is gitignored. Never commit them.
 - Auth: Better Auth (email/password, Prisma-backed sessions) is configured in `server/src/lib/auth.ts` and mounted at `/api/auth/*`.
-  - Sign-up is disabled (`disableSignUp: true`); users are created only by `bun run db:seed` in `server/` (`prisma/seed.ts`), which upserts an admin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in `server/.env`.
+  - Sign-up is disabled (`disableSignUp: true`); users are created by `bun run db:seed` in `server/` (`prisma/seed.ts`), which upserts an admin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in `server/.env`, or by an admin via `POST /api/users` (UI: `CreateUserDialog`), which writes the user + credential account directly and always assigns the `agent` role.
   - Roles: `user.role` is `admin` or `agent` (default `agent`, `input: false` so clients can't set it).
   - `TRUSTED_ORIGIN` must be set in `server/.env` (the server throws on startup without it).
   - Server: protect routes with `requireAuth` (`server/src/middleware/requireAuth.ts`); it responds 401 `{ error: "Unauthorized" }` and sets `res.locals.user` / `res.locals.session`. Example: `GET /api/me`.
   - Client: `client/src/lib/auth-client.ts` exports `signIn`, `signOut`, `useSession` (same-origin; Vite proxies `/api`). `ProtectedRoute` wraps authenticated routes and redirects to `/login`; `LoginPage` (react-hook-form + zod) redirects signed-in users to `/`.
 - Client styling: Tailwind with semantic theme tokens defined in `client/src/index.css` (light/dark via `.dark` on `<html>`, managed by `client/src/lib/theme.tsx` / `theme-context.ts`). Use `bg-background`, `text-foreground`, `border-border`, etc.; never raw palette colors like `bg-neutral-900`, so both themes work automatically.
 - UI components: shadcn/ui (`base-nova` style, neutral theme; config in `client/components.json`, components in `client/src/components/ui/`, `@/` alias → `client/src/`). Add components from `client/` with `bunx --bun shadcn@latest add <name>`; prefer them over hand-rolled markup. Use shadcn tokens (`text-muted-foreground`, `bg-card`, `text-destructive`, `border-input`). Note `--muted` is a background color, so never use `text-muted`. Don't hand-edit generated files in `components/ui/` unless customizing on purpose.
+- Zod schemas: define every schema that describes data crossing the client/server boundary (request bodies, forms) once in `core/schemas/users.ts` (keep it a single file until it gets unwieldy; if you split it, re-export everything from one entry file and point `exports` in `core/package.json` at it), with user-facing error messages, and export the inferred type (`z.infer`). Import it from `"core"` in both places: the server validates with `schema.safeParse(req.body)`, and the client passes it to `zodResolver(schema)`. Never redefine or duplicate such a schema in `client/` or `server/`. Example: `createUserSchema` in `core/schemas/users.ts`. Schemas used by only one side (e.g. the login form) may stay local.
+- Server error handling: Express 5 forwards rejected async handlers to the error middleware in `server/src/index.ts` (500 `{ error: "Internal server error" }`), so don't wrap route handlers in `try/catch` just to catch errors. Only catch when you map a specific error to a different response, and prefer an explicit pre-check (e.g. `findUnique` → 409) over catching Prisma error codes.
 - Client data fetching: use `axios` for HTTP requests (never `fetch`) and TanStack Query (`@tanstack/react-query`) for server state (`useQuery` / `useMutation`) instead of `useEffect` + `useState`. `QueryClientProvider` is set up in `client/src/main.tsx`. Example: `client/src/pages/UsersPage.tsx`.
 - Planned stack not yet installed: Anthropic SDK, SendGrid or Mailgun, Docker.

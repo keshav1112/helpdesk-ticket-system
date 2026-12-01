@@ -1,73 +1,14 @@
-import axios from "axios";
-import { useQuery } from "@tanstack/react-query";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-
-type UserRow = {
-  id: string;
-  name: string;
-  email: string;
-  role: "admin" | "agent";
-  createdAt: string;
-};
+import CreateUserDialog from "@/components/CreateUserDialog";
+import UsersTable from "@/components/UsersTable";
 
 export default function UsersPage() {
-  const { data: users, isError: error } = useQuery({
-    queryKey: ["users"],
-    queryFn: async () => {
-      const { data } = await axios.get<{ users: UserRow[] }>("/api/users");
-      return data.users;
-    },
-  });
-
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-foreground">Users</h1>
-      {error ? (
-        <p role="alert" className="mt-4 text-destructive">
-          Failed to load users.
-        </p>
-      ) : users === undefined ? (
-        <p className="mt-4 text-muted-foreground">Loading users...</p>
-      ) : users.length === 0 ? (
-        <p className="mt-4 text-muted-foreground">No users found.</p>
-      ) : (
-        <Table className="mt-4">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Created</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">{user.name}</TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>
-                  <Badge
-                    variant={user.role === "admin" ? "default" : "secondary"}
-                  >
-                    {user.role}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  {new Date(user.createdAt).toLocaleDateString()}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold text-foreground">Users</h1>
+        <CreateUserDialog />
+      </div>
+      <UsersTable />
     </div>
   );
 }

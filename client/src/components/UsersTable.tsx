@@ -1,0 +1,72 @@
+import axios from "axios";
+import { useQuery } from "@tanstack/react-query";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+type UserRow = {
+  id: string;
+  name: string;
+  email: string;
+  role: "admin" | "agent";
+  createdAt: string;
+};
+
+export default function UsersTable() {
+  const { data: users, isError: error } = useQuery({
+    queryKey: ["users"],
+    queryFn: async () => {
+      const { data } = await axios.get<{ users: UserRow[] }>("/api/users");
+      return data.users;
+    },
+  });
+
+  if (error) {
+    return (
+      <p role="alert" className="mt-4 text-destructive">
+        Failed to load users.
+      </p>
+    );
+  }
+  if (users === undefined) {
+    return <p className="mt-4 text-muted-foreground">Loading users...</p>;
+  }
+  if (users.length === 0) {
+    return <p className="mt-4 text-muted-foreground">No users found.</p>;
+  }
+
+  return (
+    <Table className="mt-4">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Name</TableHead>
+          <TableHead>Email</TableHead>
+          <TableHead>Role</TableHead>
+          <TableHead>Created</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {users.map((user) => (
+          <TableRow key={user.id}>
+            <TableCell className="font-medium">{user.name}</TableCell>
+            <TableCell>{user.email}</TableCell>
+            <TableCell>
+              <Badge variant={user.role === "admin" ? "default" : "secondary"}>
+                {user.role}
+              </Badge>
+            </TableCell>
+            <TableCell>
+              {new Date(user.createdAt).toLocaleDateString()}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

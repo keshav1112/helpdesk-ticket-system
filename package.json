@@ -1,7 +1,7 @@
 {
   "name": "claude-helpdesk",
   "private": true,
-  "workspaces": ["client", "server", "e2e"],
+  "workspaces": ["core", "client", "server", "e2e"],
   "scripts": {
     "dev": "bun --filter '*' dev",
     "dev:client": "bun --filter client dev",

@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import axios from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
-import UsersPage from "./UsersPage";
+import UsersPage from "../UsersPage";
 
 const users = [
   {
