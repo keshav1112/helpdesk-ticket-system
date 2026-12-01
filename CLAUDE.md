@@ -26,12 +26,9 @@ Add a dependency to a single workspace with `bun add <pkg>` inside `client/` or 
 
 Lint the client: `cd client && bun run lint`.
 
-E2E (Playwright, `e2e/` workspace; no tests written yet, put them in `e2e/tests/`):
+## E2E tests
 
-- `bun run test:e2e` / `bun run test:e2e:ui` — run the suite. Starts its own API (port 3100) and client (port 5174) against a separate database, `claude-helpdesk-test`.
-- `bun run test:db:reset` — drop/recreate/migrate/seed the test database without running tests. Global setup does this on every run, so never point `e2e/.env.test` at a real database (the name must end in `-test`).
-- `e2e/` is test-only: production Docker images must not install or copy it (use `bun install --production --filter server` or copy only the server/client manifests, and add `e2e` to `.dockerignore`).
-- Config lives in `e2e/.env.test` (gitignored; copy from `e2e/.env.test.example`). The login rate limit is off when `NODE_ENV=test`.
+Always delegate writing, updating, or fixing Playwright e2e tests (`e2e/tests/`) to the `e2e-test-writer` subagent (`.claude/agents/e2e-test-writer.md`) rather than writing them directly. It holds the harness rules, conventions and run commands (`bun run test:e2e`, `bun run test:db:reset`). When a new user-facing feature is finished, invoke it to cover that feature.
 
 Database (run inside `server/`):
 
