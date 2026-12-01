@@ -1,10 +1,11 @@
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { toNodeHandler } from "better-auth/node";
 import { prisma } from "./lib/db";
 import { auth, TRUSTED_ORIGIN } from "./lib/auth";
 import { requireAuth } from "./middleware/requireAuth";
+import { usersRouter } from "./routes/users";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
@@ -34,6 +35,18 @@ app.get("/api/health", async (_req, res) => {
 
 app.get("/api/me", requireAuth, (_req, res) => {
   res.json(res.locals.user);
+});
+
+app.use("/api/users", usersRouter);
+
+// Must be registered after all routes. Express 5 forwards async handler errors here.
+app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  console.error(err);
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  res.status(500).json({ error: "Internal server error" });
 });
 
 app.listen(port, () => {

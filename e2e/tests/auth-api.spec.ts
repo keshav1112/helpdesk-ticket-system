@@ -199,8 +199,43 @@ test.describe("sign out", () => {
   });
 });
 
-test.describe("admin-only API routes", () => {
-  test("none exist yet: requireRole is unused, so there is no route to probe", async () => {
-    test.skip(true, "No server route uses requireRole yet; /users is a UI-only guard.");
+test.describe("admin-only API routes: GET /api/users", () => {
+  const url = `${apiUrl}/api/users`;
+
+  test("returns 401 without a session", async ({ request }) => {
+    const res = await request.get(url);
+    expect(res.status()).toBe(401);
+    expect(await res.json()).toEqual({ error: "Unauthorized" });
+  });
+
+  test("returns 403 for an agent", async ({ request }) => {
+    const cookie = await apiSignIn(request, agent);
+    const res = await request.get(url, me(cookie));
+    expect(res.status()).toBe(403);
+    expect(await res.json()).not.toHaveProperty("users");
+  });
+
+  test("returns 200 with the seeded admin and agent for an admin", async ({ request }) => {
+    const cookie = await apiSignIn(request, admin);
+    const res = await request.get(url, me(cookie));
+    expect(res.status()).toBe(200);
+    const { users } = await res.json();
+    expect(users).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ email: admin.email, role: "admin" }),
+        expect.objectContaining({ email: agent.email, role: "agent" }),
+      ]),
+    );
+  });
+
+  test("exposes only whitelisted fields and orders by createdAt ascending", async ({ request }) => {
+    const cookie = await apiSignIn(request, admin);
+    const { users } = await (await request.get(url, me(cookie))).json();
+    expect(users.length).toBeGreaterThanOrEqual(2);
+    for (const u of users) {
+      expect(Object.keys(u).sort()).toEqual(["createdAt", "email", "id", "name", "role"]);
+    }
+    const times = users.map((u: { createdAt: string }) => Date.parse(u.createdAt));
+    expect(times).toEqual([...times].sort((a, b) => a - b));
   });
 });
