@@ -11,7 +11,7 @@ Always use the Context7 MCP tools (`resolve-library-id` → `query-docs`) to fet
 Bun workspaces monorepo:
 
 - `client/` — React 19 + TypeScript, Shadcn/ui, Vite 8, linted with oxlint. Dev server proxies `/api` → `http://localhost:3000`.
-- `core/` — shared code used by both client and server (currently zod schemas + inferred types, all in `core/schemas/users.ts`). Consumed as TypeScript source via `"core": "workspace:*"` (no build step); import with `import { ... } from "core"`.
+- `core/` — shared code used by both client and server (currently zod schemas + inferred types and the `Role` enum, all in `core/schemas/users.ts`). Consumed as TypeScript source via `"core": "workspace:*"` (no build step); import with `import { ... } from "core"`.
 - `server/` — Express 5 + TypeScript, run directly by Bun (`server/src/index.ts`). Listens on `PORT` (default 3000). All routes live under `/api`.
 
 ## Commands
@@ -53,7 +53,9 @@ Database (run inside `server/`):
 - Secrets (DB URL, Anthropic API key, email provider keys) go in `.env`, which is gitignored. Never commit them.
 - Auth: Better Auth (email/password, Prisma-backed sessions) is configured in `server/src/lib/auth.ts` and mounted at `/api/auth/*`.
   - Sign-up is disabled (`disableSignUp: true`); users are created by `bun run db:seed` in `server/` (`prisma/seed.ts`), which upserts an admin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in `server/.env`, or by an admin via `POST /api/users` (UI: `CreateUserDialog`), which writes the user + credential account directly and always assigns the `agent` role. Admins edit users via `PATCH /api/users/:id` (UI: `EditUserDialog` per table row; both dialogs share `UserForm`): name/email always update, the password only when a non-empty one is sent (then the user's other sessions are revoked); role is not editable.
+  - Deleting users is a soft delete: `DELETE /api/users/:id` (UI: `DeleteUserDialog` confirmation modal per non-admin row) sets `user.deletedAt` and revokes the user's sessions; admins can't be deleted (403). Filter `deletedAt: null` in every user query that should only see active users. A `databaseHooks.session.create.before` hook in `lib/auth.ts` blocks sign-in for deleted users; `deletedAt` is also a Better Auth `additionalField` (`input: false`), and `requireAuth` rejects sessions whose user has it set. Deleted users keep their email, so it can't be reused.
   - Roles: `user.role` is `admin` or `agent` (default `agent`, `input: false` so clients can't set it).
+  - Never write role names as string literals (`"admin"`, `"agent"`). In the client (components, types and tests alike) use `Role` from `"core"`: `Role.admin` for values and comparisons, the `Role` type for annotations (e.g. `UserRow.role`). On the server use Prisma's `Role` from `server/src/generated/prisma/client`. The `core` enum mirrors the Prisma enum, so when adding a role, update both `schema.prisma` and `roleSchema` in `core/schemas/users.ts`.
   - `TRUSTED_ORIGIN` must be set in `server/.env` (the server throws on startup without it).
   - Server: protect routes with `requireAuth` (`server/src/middleware/requireAuth.ts`); it responds 401 `{ error: "Unauthorized" }` and sets `res.locals.user` / `res.locals.session`. Example: `GET /api/me`.
   - Client: `client/src/lib/auth-client.ts` exports `signIn`, `signOut`, `useSession` (same-origin; Vite proxies `/api`). `ProtectedRoute` wraps authenticated routes and redirects to `/login`; `LoginPage` (react-hook-form + zod) redirects signed-in users to `/`.

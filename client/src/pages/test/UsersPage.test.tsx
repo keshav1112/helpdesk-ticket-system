@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
+import { Role } from "core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
 import UsersPage from "../UsersPage";
@@ -9,14 +10,14 @@ const users = [
     id: "1",
     name: "Alice Admin",
     email: "alice@example.com",
-    role: "admin",
+    role: Role.admin,
     createdAt: "2026-01-15T12:00:00.000Z",
   },
   {
     id: "2",
     name: "Bob Agent",
     email: "bob@example.com",
-    role: "agent",
+    role: Role.agent,
     createdAt: "2026-02-20T12:00:00.000Z",
   },
 ];
@@ -48,7 +49,7 @@ describe("UsersPage", () => {
 
     const aliceRow = (await screen.findByText("Alice Admin")).closest("tr")!;
     expect(within(aliceRow).getByText("alice@example.com")).toBeInTheDocument();
-    expect(within(aliceRow).getByText("admin")).toBeInTheDocument();
+    expect(within(aliceRow).getByText(Role.admin)).toBeInTheDocument();
     expect(
       within(aliceRow).getByText(
         new Date(users[0].createdAt).toLocaleDateString(),
@@ -57,7 +58,7 @@ describe("UsersPage", () => {
 
     const bobRow = screen.getByText("Bob Agent").closest("tr")!;
     expect(within(bobRow).getByText("bob@example.com")).toBeInTheDocument();
-    expect(within(bobRow).getByText("agent")).toBeInTheDocument();
+    expect(within(bobRow).getByText(Role.agent)).toBeInTheDocument();
 
     expect(
       screen.getAllByRole("columnheader").map((h) => h.textContent),

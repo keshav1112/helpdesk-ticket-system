@@ -1,5 +1,7 @@
 import axios from "axios";
+import { Role } from "core";
 import { useQuery } from "@tanstack/react-query";
+import DeleteUserDialog from "@/components/DeleteUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -54,7 +56,9 @@ export default function UsersTable() {
             <TableCell className="font-medium">{user.name}</TableCell>
             <TableCell>{user.email}</TableCell>
             <TableCell>
-              <Badge variant={user.role === "admin" ? "default" : "secondary"}>
+              <Badge
+                variant={user.role === Role.admin ? "default" : "secondary"}
+              >
                 {user.role}
               </Badge>
             </TableCell>
@@ -63,6 +67,7 @@ export default function UsersTable() {
             </TableCell>
             <TableCell className="text-right">
               <EditUserDialog user={user} />
+              {user.role !== Role.admin && <DeleteUserDialog user={user} />}
             </TableCell>
           </TableRow>
         ))}

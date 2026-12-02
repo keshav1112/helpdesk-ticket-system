@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import axios, { AxiosError, type AxiosResponse } from "axios";
+import { Role } from "core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
 import type { UserRow } from "@/types/user";
@@ -9,7 +10,7 @@ const user: UserRow = {
   id: "user-1",
   name: "Alice Admin",
   email: "alice@example.com",
-  role: "agent",
+  role: Role.agent,
   createdAt: "2026-01-15T12:00:00.000Z",
 };
 

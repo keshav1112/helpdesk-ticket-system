@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+// Mirrors the `Role` enum in server/prisma/schema.prisma; keep them in sync.
+export const roleSchema = z.enum(["admin", "agent"]);
+export const Role = roleSchema.enum;
+export type Role = z.infer<typeof roleSchema>;
+
 export const createUserSchema = z.object({
   name: z.string().trim().min(3, "Name must be at least 3 characters"),
   email: z

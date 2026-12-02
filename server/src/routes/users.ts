@@ -11,6 +11,7 @@ export const usersRouter = Router();
 // Admin only. Explicit `select` so credentials and tokens are never returned.
 usersRouter.get("/", requireAuth, requireRole("admin"), async (_req, res) => {
   const users = await prisma.user.findMany({
+    where: { deletedAt: null },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
     orderBy: { createdAt: "asc" },
   });
@@ -27,6 +28,8 @@ usersRouter.post("/", requireAuth, requireRole("admin"), async (req, res) => {
   }
   const { name, email, password } = parsed.data;
 
+  // Soft-deleted users keep their row (and email), so this also blocks reusing
+  // a deleted user's email.
   if (
     await prisma.user.findUnique({ where: { email }, select: { id: true } })
   ) {
@@ -77,7 +80,10 @@ usersRouter.patch<{ id: string }>(
     const id = req.params.id;
 
     if (
-      !(await prisma.user.findUnique({ where: { id }, select: { id: true } }))
+      !(await prisma.user.findUnique({
+        where: { id, deletedAt: null },
+        select: { id: true },
+      }))
     ) {
       res.status(404).json({ error: "User not found" });
       return;
@@ -129,5 +135,35 @@ usersRouter.patch<{ id: string }>(
       return updated;
     });
     res.json({ user });
+  },
+);
+
+// Admin only. Soft delete: the row is kept with `deletedAt` set, hidden from the
+// API, and the user's sessions are revoked. Sign-in is blocked by the session
+// hook in lib/auth.ts. Admins can never be deleted (this also covers self-deletion).
+usersRouter.delete<{ id: string }>(
+  "/:id",
+  requireAuth,
+  requireRole("admin"),
+  async (req, res) => {
+    const id = req.params.id;
+    const user = await prisma.user.findUnique({
+      where: { id, deletedAt: null },
+      select: { role: true },
+    });
+    if (!user) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+    if (user.role === Role.admin) {
+      res.status(403).json({ error: "Admin users cannot be deleted" });
+      return;
+    }
+
+    await prisma.$transaction([
+      prisma.user.update({ where: { id }, data: { deletedAt: new Date() } }),
+      prisma.session.deleteMany({ where: { userId: id } }),
+    ]);
+    res.status(204).end();
   },
 );

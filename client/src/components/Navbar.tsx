@@ -1,3 +1,4 @@
+import { Role } from "core";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import ThemeToggle from "./ThemeToggle";
@@ -21,7 +22,7 @@ export default function Navbar() {
           <Link to="/" className="text-lg font-semibold text-foreground">
             Helpdesk
           </Link>
-          {session?.user.role === "admin" && (
+          {session?.user.role === Role.admin && (
             <Link
               to="/users"
               className="text-sm font-medium text-muted-foreground hover:text-foreground"

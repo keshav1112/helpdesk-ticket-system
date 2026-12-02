@@ -1,7 +1,9 @@
+import type { Role } from "core";
+
 export type UserRow = {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "agent";
+  role: Role;
   createdAt: string;
 };
