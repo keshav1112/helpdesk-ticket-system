@@ -20,7 +20,7 @@
 - [x] Create user management page (admin only)
 - [ ] Implement create agent API endpoint
 - [x] Implement list users API endpoint
-- [ ] Implement edit user API endpoint
+- [x] Implement edit user API endpoint
 - [ ] Implement delete user API endpoint
 - [ ] Add role-based access control (admin vs agent)
 

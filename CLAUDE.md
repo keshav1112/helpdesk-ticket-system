@@ -52,7 +52,7 @@ Database (run inside `server/`):
 - Use Bun as the package manager and runtime (not npm/yarn/node).
 - Secrets (DB URL, Anthropic API key, email provider keys) go in `.env`, which is gitignored. Never commit them.
 - Auth: Better Auth (email/password, Prisma-backed sessions) is configured in `server/src/lib/auth.ts` and mounted at `/api/auth/*`.
-  - Sign-up is disabled (`disableSignUp: true`); users are created by `bun run db:seed` in `server/` (`prisma/seed.ts`), which upserts an admin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in `server/.env`, or by an admin via `POST /api/users` (UI: `CreateUserDialog`), which writes the user + credential account directly and always assigns the `agent` role.
+  - Sign-up is disabled (`disableSignUp: true`); users are created by `bun run db:seed` in `server/` (`prisma/seed.ts`), which upserts an admin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in `server/.env`, or by an admin via `POST /api/users` (UI: `CreateUserDialog`), which writes the user + credential account directly and always assigns the `agent` role. Admins edit users via `PATCH /api/users/:id` (UI: `EditUserDialog` per table row; both dialogs share `UserForm`): name/email always update, the password only when a non-empty one is sent (then the user's other sessions are revoked); role is not editable.
   - Roles: `user.role` is `admin` or `agent` (default `agent`, `input: false` so clients can't set it).
   - `TRUSTED_ORIGIN` must be set in `server/.env` (the server throws on startup without it).
   - Server: protect routes with `requireAuth` (`server/src/middleware/requireAuth.ts`); it responds 401 `{ error: "Unauthorized" }` and sets `res.locals.user` / `res.locals.session`. Example: `GET /api/me`.

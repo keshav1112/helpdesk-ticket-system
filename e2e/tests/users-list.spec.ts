@@ -26,7 +26,11 @@ test.describe("users list: admin", () => {
       route.fulfill({ status: 500, json: { error: "boom" } }),
     );
     await page.goto("/users");
-    await expect(page.getByRole("alert")).toHaveText("Failed to load users.");
+    // TanStack Query's default retries (3, with exponential backoff, ~7s) run
+    // before the error state renders, so allow longer than the default timeout.
+    await expect(page.getByRole("alert")).toHaveText("Failed to load users.", {
+      timeout: 15_000,
+    });
     await expect(page.getByRole("table")).toHaveCount(0);
   });
 

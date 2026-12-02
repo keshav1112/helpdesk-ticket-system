@@ -61,7 +61,7 @@ describe("UsersPage", () => {
 
     expect(
       screen.getAllByRole("columnheader").map((h) => h.textContent),
-    ).toEqual(["Name", "Email", "Role", "Created"]);
+    ).toEqual(["Name", "Email", "Role", "Created", "Actions"]);
     expect(screen.queryByText("Loading users...")).not.toBeInTheDocument();
   });
 
@@ -136,6 +136,25 @@ describe("UsersPage", () => {
       await waitFor(() =>
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
       );
+    });
+  });
+
+  describe("edit user", () => {
+    it("shows an edit button on every row that opens the form with that user's data", async () => {
+      vi.spyOn(axios, "get").mockResolvedValue({ data: { users } });
+      renderWithQueryClient(<UsersPage />);
+      await screen.findByText("Bob Agent");
+
+      expect(screen.getAllByRole("button", { name: /^Edit / })).toHaveLength(2);
+
+      fireEvent.click(screen.getByRole("button", { name: "Edit Bob Agent" }));
+
+      const dialog = await screen.findByRole("dialog", { name: "Edit user" });
+      expect(within(dialog).getByLabelText("Name")).toHaveValue("Bob Agent");
+      expect(within(dialog).getByLabelText("Email")).toHaveValue(
+        "bob@example.com",
+      );
+      expect(within(dialog).getByLabelText("Password")).toHaveValue("");
     });
   });
 });

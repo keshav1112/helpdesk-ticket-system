@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
+import EditUserDialog from "@/components/EditUserDialog";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -9,14 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-type UserRow = {
-  id: string;
-  name: string;
-  email: string;
-  role: "admin" | "agent";
-  createdAt: string;
-};
+import type { UserRow } from "@/types/user";
 
 export default function UsersTable() {
   const { data: users, isError: error } = useQuery({
@@ -49,6 +43,9 @@ export default function UsersTable() {
           <TableHead>Email</TableHead>
           <TableHead>Role</TableHead>
           <TableHead>Created</TableHead>
+          <TableHead>
+            <span className="sr-only">Actions</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -63,6 +60,9 @@ export default function UsersTable() {
             </TableCell>
             <TableCell>
               {new Date(user.createdAt).toLocaleDateString()}
+            </TableCell>
+            <TableCell className="text-right">
+              <EditUserDialog user={user} />
             </TableCell>
           </TableRow>
         ))}
