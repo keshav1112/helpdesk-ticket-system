@@ -23,7 +23,7 @@ async function findTicket(id: number) {
   await client.connect();
   try {
     const { rows } = await client.query(
-      `SELECT subject, body, "senderEmail", "senderName", status FROM ticket WHERE id = $1`,
+      `SELECT subject, body, "bodyHtml", "assignedToId", category, "senderEmail", "senderName", status FROM ticket WHERE id = $1`,
       [id],
     );
     return rows[0];
@@ -51,6 +51,8 @@ test.describe("POST /api/inbound-email", () => {
       subject: "Where is my order?",
       status: "open",
     });
+    expect(row.assignedToId).toBeNull();
+    expect(row.category).toBeNull();
   });
 
   test("is idempotent for a repeated messageId", async ({ request }) => {
@@ -102,5 +104,58 @@ test.describe("POST /api/inbound-email", () => {
     expect(res.status()).toBe(201);
     const { ticket } = await res.json();
     expect((await findTicket(ticket.id)).subject).toBe("(no subject)");
+  });
+
+  test("stores the html body in bodyHtml", async ({ request }) => {
+    const html = "<p>Hello <b>there</b></p>";
+    const res = await request.post(url, {
+      headers: secretHeader,
+      data: validBody({ html }),
+    });
+    expect(res.status()).toBe(201);
+    const { ticket } = await res.json();
+    expect((await findTicket(ticket.id)).bodyHtml).toBe(html);
+  });
+
+  test("stores null bodyHtml when html is omitted", async ({ request }) => {
+    const res = await request.post(url, { headers: secretHeader, data: validBody() });
+    expect(res.status()).toBe(201);
+    const { ticket } = await res.json();
+    expect((await findTicket(ticket.id)).bodyHtml).toBeNull();
+  });
+
+  const tooLong: Array<[string, Record<string, unknown>]> = [
+    ["non-string html", { html: 5 }],
+    ["text over 500,000 chars", { text: "a".repeat(500_001) }],
+    ["senderName over 200 chars", { senderName: "a".repeat(201) }],
+    ["blank messageId", { messageId: "   " }],
+  ];
+  for (const [title, overrides] of tooLong) {
+    test(`rejects ${title} with 400`, async ({ request }) => {
+      const res = await request.post(url, {
+        headers: secretHeader,
+        data: validBody(overrides),
+      });
+      expect(res.status()).toBe(400);
+      expect(await res.json()).toEqual({ error: "Invalid input" });
+    });
+  }
+
+  test("rejects a body over 2mb with 413", async ({ request }) => {
+    const res = await request.post(url, {
+      headers: secretHeader,
+      data: validBody({ text: "a".repeat(2_200_000) }),
+    });
+    expect(res.status()).toBe(413);
+    expect(await res.json()).toEqual({ error: "Payload too large" });
+  });
+
+  test("rejects malformed JSON with 400", async ({ request }) => {
+    const res = await request.post(url, {
+      headers: { ...secretHeader, "Content-Type": "application/json" },
+      data: "{bad",
+    });
+    expect(res.status()).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid input" });
   });
 });
