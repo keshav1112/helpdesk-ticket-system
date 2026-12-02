@@ -13,5 +13,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["*.ts", "schemas/users.ts"]
+  "include": ["*.ts", "schemas/**/*.ts", "constants/**/*.ts"]
 }

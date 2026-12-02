@@ -26,7 +26,7 @@
 
 ## Phase 4: Ticket CRUD
 
-- [ ] Implement create ticket API endpoint
+- [x] Implement create ticket API endpoint (inbound email webhook, `POST /api/inbound-email`)
 - [ ] Implement list tickets API endpoint (with filtering by status and category, sorting)
 - [ ] Implement get ticket API endpoint
 - [ ] Implement update ticket API endpoint (change status, assign agent)

@@ -15,22 +15,63 @@ enum Role {
 }
 
 model User {
-  id            String    @id
-  name          String
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  role          Role      @default(agent)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id              String    @id
+  name            String
+  email           String
+  emailVerified   Boolean   @default(false)
+  image           String?
+  role            Role      @default(agent)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
   // Soft delete: set instead of removing the row. Deleted users are hidden
   // from the API and cannot sign in.
-  deletedAt     DateTime?
-  sessions      Session[]
-  accounts      Account[]
+  deletedAt       DateTime?
+  sessions        Session[]
+  accounts        Account[]
+  assignedTickets Ticket[]  @relation("AssignedTickets")
 
   @@unique([email])
   @@map("user")
+}
+
+// Mirrored in core/constants/tickets.ts; keep them in sync.
+enum TicketStatus {
+  open
+  resolved
+  closed
+}
+
+// Mirrored in core/constants/tickets.ts; keep them in sync.
+enum TicketCategory {
+  general_question
+  technical_question
+  refund_request
+}
+
+// A support request created from an inbound email (POST /api/inbound-email).
+model Ticket {
+  id           Int             @id @default(autoincrement())
+  subject      String
+  body         String
+  // HTML version of the email, when the sender included one.
+  bodyHtml     String?
+  senderEmail  String
+  senderName   String
+  // Email Message-ID; makes webhook retries idempotent.
+  messageId    String?         @unique
+  status       TicketStatus    @default(open)
+  // Null until the ticket is classified.
+  category     TicketCategory?
+  // Agent the ticket is assigned to; null while unassigned.
+  assignedToId String?
+  assignedTo   User?           @relation("AssignedTickets", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([status])
+  @@index([category])
+  @@index([assignedToId])
+  @@map("ticket")
 }
 
 model Session {

@@ -36,6 +36,9 @@ export const testEnv = {
   agentEmail: process.env.E2E_AGENT_EMAIL ?? "agent@e2e.test",
   agentPassword: process.env.E2E_AGENT_PASSWORD ?? "e2e-agent-password-123",
   trustedOrigin: required("TRUSTED_ORIGIN"),
+  // Shared secret for POST /api/inbound-email. Test-only default.
+  inboundEmailSecret:
+    process.env.INBOUND_EMAIL_SECRET ?? "e2e-inbound-email-secret",
 } as const;
 
 /** Env passed to every child process (server, prisma, seed). */
@@ -47,6 +50,7 @@ export const childEnv = {
   BETTER_AUTH_SECRET: required("BETTER_AUTH_SECRET"),
   BETTER_AUTH_URL: required("BETTER_AUTH_URL"),
   TRUSTED_ORIGIN: required("TRUSTED_ORIGIN"),
+  INBOUND_EMAIL_SECRET: testEnv.inboundEmailSecret,
   SEED_ADMIN_EMAIL: testEnv.adminEmail,
   SEED_ADMIN_PASSWORD: testEnv.adminPassword,
 } as Record<string, string>;

@@ -3,6 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import { createUserSchema, updateUserSchema } from "core";
 import { Role } from "../generated/prisma/client";
 import { prisma } from "../lib/db";
+import { parseBody } from "../lib/validate";
 import { requireAuth } from "../middleware/requireAuth";
 import { requireRole } from "../middleware/requireRole";
 
@@ -21,12 +22,9 @@ usersRouter.get("/", requireAuth, requireRole("admin"), async (_req, res) => {
 // Admin only. Sign-up is disabled in Better Auth, so write the user + credential
 // account directly (same approach as prisma/seed.ts). New users are always agents.
 usersRouter.post("/", requireAuth, requireRole("admin"), async (req, res) => {
-  const parsed = createUserSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Invalid input" });
-    return;
-  }
-  const { name, email, password } = parsed.data;
+  const data = parseBody(createUserSchema, req, res);
+  if (!data) return;
+  const { name, email, password } = data;
 
   // Soft-deleted users keep their row (and email), so this also blocks reusing
   // a deleted user's email.
@@ -71,12 +69,9 @@ usersRouter.patch<{ id: string }>(
   requireAuth,
   requireRole("admin"),
   async (req, res) => {
-    const parsed = updateUserSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: "Invalid input" });
-      return;
-    }
-    const { name, email, password } = parsed.data;
+    const data = parseBody(updateUserSchema, req, res);
+    if (!data) return;
+    const { name, email, password } = data;
     const id = req.params.id;
 
     if (
@@ -139,8 +134,8 @@ usersRouter.patch<{ id: string }>(
 );
 
 // Admin only. Soft delete: the row is kept with `deletedAt` set, hidden from the
-// API, and the user's sessions are revoked. Sign-in is blocked by the session
-// hook in lib/auth.ts. Admins can never be deleted (this also covers self-deletion).
+// API, the user's sessions are revoked, and their tickets are unassigned.
+// Sign-in is blocked by the session hook in lib/auth.ts. Admins can never be deleted (this also covers self-deletion).
 usersRouter.delete<{ id: string }>(
   "/:id",
   requireAuth,
@@ -160,9 +155,15 @@ usersRouter.delete<{ id: string }>(
       return;
     }
 
+    // Soft delete keeps the row, so the FK's SetNull never fires: unassign
+    // the user's tickets here so they go back to the unassigned pool.
     await prisma.$transaction([
       prisma.user.update({ where: { id }, data: { deletedAt: new Date() } }),
       prisma.session.deleteMany({ where: { userId: id } }),
+      prisma.ticket.updateMany({
+        where: { assignedToId: id },
+        data: { assignedToId: null },
+      }),
     ]);
     res.status(204).end();
   },

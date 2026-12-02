@@ -6,6 +6,7 @@ import { prisma } from "./lib/db";
 import { auth, TRUSTED_ORIGIN } from "./lib/auth";
 import { requireAuth } from "./middleware/requireAuth";
 import { usersRouter } from "./routes/users";
+import { inboundEmailRouter } from "./routes/inboundEmail";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
@@ -21,6 +22,9 @@ app.use(cors({ origin: TRUSTED_ORIGIN, credentials: true }));
 
 // Must be mounted before express.json()
 app.all("/api/auth/{*any}", toNodeHandler(auth));
+
+// Has its own larger JSON body limit, so it must also come before express.json().
+app.use("/api/inbound-email", inboundEmailRouter);
 
 app.use(express.json({ limit: "100kb" }));
 
